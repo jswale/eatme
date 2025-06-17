@@ -162,8 +162,6 @@ class Application extends SilexApplication
                 return sprintf($base.'/'.$asset, ltrim($asset, '/'));
             }));
 
-            $twig->addGlobal('categories', $app['category.manager']->getAll());
-
             return $twig;
         }));
 

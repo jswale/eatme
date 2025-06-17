@@ -49,21 +49,19 @@ class RecipieManager extends BaseManager
 	{
 		$qb = $this->em->createQueryBuilder();
 		$qb
-		->select("c.id, count(1) as cnt")
+		->select("c.id, c.name, count(1) as cnt")
 		->from($this->class, "b")
 		->innerJoin("b.category", "c")
-		->groupBy("c.id")
+		->groupBy("c.id, c.name")
 		->orderBy("cnt DESC, c.name");
 
 		$query = $qb->getQuery();
-
-		$categories = $this->app['category.manager']->getAllAsList();
 
 		$data = array();
 		foreach($query->getResult() as $result) {
 			array_push($data, array(
 					'total'    => $result["cnt"],
-					'group' => $categories[$result["id"]]
+					'group' => array('id' => $result["id"], 'name' => $result["name"])
 			));
 		}
 
@@ -74,22 +72,20 @@ class RecipieManager extends BaseManager
 	{
 		$qb = $this->em->createQueryBuilder();
 		$qb
-		->select("t.id, count(1) as cnt")
+		->select("t.id, t.name, count(1) as cnt")
 		->from($this->class, "b")
 		->innerJoin("b.tags", "t")
-		->groupBy("t.id")
+		->groupBy("t.id, t.name")
 		->orderBy("cnt DESC, t.name")
 		->setMaxResults(10)
 		;
 		$query = $qb->getQuery();
 
-		$tags = $this->app['tag.manager']->getAllAsList();
-
 		$data = array();
 		foreach($query->getResult() as $result) {
 			array_push($data, array(
 					'total'    => $result["cnt"],
-					'group' => $tags[$result["id"]]
+					'group' => array('id' => $result["id"], 'name' => $result["name"])
 			));
 		}
 
@@ -100,25 +96,32 @@ class RecipieManager extends BaseManager
 	{
 		$qb = $this->em->createQueryBuilder();
 		$qb
-		->select("u.id, count(1) as cnt")
+		->select("u.id, u.name, count(1) as cnt")
 		->from($this->class, "b")
 		->innerJoin("b.user", "u")
-		->groupBy("b.user")
+		->groupBy("u.id, u.name")
 		->orderBy("cnt DESC, u.name");
 
 		$query = $qb->getQuery();
-
-		$users = $this->app['user.manager']->getAllAsList();
 
 		$data = array();
 		foreach($query->getResult() as $result) {
 			array_push($data, array(
 					'total' => $result["cnt"],
-					'group' => $users[$result["id"]],
+					'group' => array('id' => $result["id"], 'name' => $result["name"]),
 			));
 		}
 
 		return $data;
+	}
+
+	public function getSearchResult($page = 1)
+	{
+		$qb = $this->em->createQueryBuilder()
+			->select('b, joined_user')
+			->from($this->class, 'b')
+			->leftJoin('b.user', 'joined_user');
+		return parent::__getSearchResultBy($qb, $page);
 	}
 
 	public function getSearchResultByCategory(Category $category, $page = 1)
@@ -148,14 +151,18 @@ class RecipieManager extends BaseManager
 
 	private function byTagBaseCriteria(QueryBuilder $qb, Tag $tag) {
 		return $qb
+		->select('b, joined_user')
 		->from($this->class, "b")
+		->leftJoin('b.user', 'joined_user')
 		->innerJoin("b.tags", "t")
 		->where("t.id = :id")->setParameter(':id', $tag->getId());
 	}
 
 	private function byQueryBaseCriteria(QueryBuilder $qb, $query) {
 		return $qb
+		->select('b, joined_user')
 		->from($this->class, "b")
+		->leftJoin('b.user', 'joined_user')
 		->leftJoin("b.ingredientGroups", "ig")
 		->leftJoin("ig.ingredients", "i")
 		->leftJoin("b.stepGroups", "sg")
@@ -180,7 +187,8 @@ class RecipieManager extends BaseManager
 		$includeIds = array();
 		if(count($includes) > 0) {
 			$qbs = $this->em->createQueryBuilder();
-			$qbs->from($this->class, "b");
+			// Note: No user join needed here as we are only fetching IDs
+			$qbs->select('b.id')->from($this->class, "b");
 			foreach($includes as $idx => $include) {
 				$include = trim($include);
 				if("" != $include) {
@@ -197,7 +205,8 @@ class RecipieManager extends BaseManager
 		$excludeIds = array();
 		if(count($excludes) > 0) {
 			$qbs = $this->em->createQueryBuilder();
-			$qbs->from($this->class, "b");
+			// Note: No user join needed here as we are only fetching IDs
+			$qbs->select('b.id')->from($this->class, "b");
 			foreach($excludes as $idx => $exclude) {
 				$exclude = trim($exclude);
 				if("" != $exclude) {
@@ -211,7 +220,9 @@ class RecipieManager extends BaseManager
 			$excludeIds = parent::__getIdsResultBy($qbs);
 		}
 
-		$qb->from($this->class, "b");
+		$qb->select('b, joined_user')
+		   ->from($this->class, "b")
+		   ->leftJoin('b.user', 'joined_user');
 		$qb->where("b.category = :category")->setParameter(":category", $category);
 		if(count($includeIds)>0) {
 			$qb->andWhere("b.id in(:includes)")->setParameter(':includes', $includeIds);
@@ -225,13 +236,17 @@ class RecipieManager extends BaseManager
 
 	private function byCategoryBaseCriteria(QueryBuilder $qb, Category $category) {
 		return $qb
+		->select('b, joined_user')
 		->from($this->class, "b")
+		->leftJoin('b.user', 'joined_user')
 		->where("b.category = :id")->setParameter(':id', $category->getId());
 	}
 
 	private function byUserBaseCriteria(QueryBuilder $qb, User $user) {
 		return $qb
+		->select('b, joined_user')
 		->from($this->class, "b")
+		->leftJoin('b.user', 'joined_user')
 		->where("b.user = :user")->setParameter(':user', $user);
 	}
 
