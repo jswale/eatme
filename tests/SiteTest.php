@@ -368,6 +368,33 @@ class SiteTest extends WebTestCase
         self::assertStringContainsString('sort=name', $second->filter('.pagination a')->first()->attr('href'));
     }
 
+    public function testTheDeploymentUpdatesTheDatabase(): void
+    {
+        $call = function (int $time, string $secret): int {
+            $signature = hash_hmac('sha256', 'migrate:'.$time, $secret);
+            $this->client->request('POST', '/_deploy/migrate', server: ['HTTP_X_DEPLOY_SIGNATURE' => $time.':'.$signature]);
+
+            return $this->client->getResponse()->getStatusCode();
+        };
+        $secret = static::getContainer()->getParameter('kernel.secret');
+        // a database as the former site left it
+        $connection = $this->em()->getConnection();
+        $connection->executeStatement('DROP TABLE IF EXISTS doctrine_migration_versions');
+        $connection->executeStatement('DROP TABLE eatme_favorite');
+        $connection->executeStatement('ALTER TABLE eatme_recipie DROP COLUMN duration');
+
+        self::assertSame(404, $call(time(), 'guess'));
+        self::assertSame(404, $call(time() - 3600, $secret), 'an old request');
+        $this->client->request('POST', '/_deploy/migrate');
+        self::assertResponseStatusCodeSame(404);
+        self::assertFalse($connection->createSchemaManager()->tablesExist(['eatme_favorite']));
+
+        self::assertSame(200, $call(time(), $secret), $this->client->getResponse()->getContent());
+        self::assertTrue($connection->createSchemaManager()->tablesExist(['eatme_favorite']));
+        self::assertArrayHasKey('duration', $connection->createSchemaManager()->listTableColumns('eatme_recipie'));
+        self::assertSame(200, $call(time(), $secret), 'nothing left to do');
+    }
+
     public function testCommandsPrepareANewSite(): void
     {
         $application = new Application(static::$kernel);

@@ -61,3 +61,11 @@ jobs:
             rm -r -f $FTP_DIR/var/cache;
             mkdir -p -f $FTP_DIR/var;
             put ../new.sha256 -o $FTP_DIR/var/deploy.sha256"
+      - name: Update the database
+        env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+        run: |
+          : "${APP_SECRET:?secret missing}"
+          time=$(date +%s)
+          signature=$(printf 'migrate:%s' "$time" | openssl dgst -sha256 -hmac "$APP_SECRET" -r | cut -d' ' -f1)
+          curl --fail-with-body -sS -m 300 -X POST -H "X-Deploy-Signature: $time:$signature" https://eatme.swale.fr/_deploy/migrate
