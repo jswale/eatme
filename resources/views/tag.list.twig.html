@@ -26,7 +26,7 @@
 		{% for tag in tags %}
 			<tr>
 				<td>
-					<a href="{{ path('tagDelete', {id: tag.id}) }}" title="Supprimer">
+					<a href="{{ path('tagDelete', {id: tag.id, _token: csrf_token('delete')}) }}" title="Supprimer">
 						<span class="glyphicon glyphicon-trash"/>
 					</a>
 					&#160;

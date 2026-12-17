@@ -14,7 +14,7 @@ class ImageManager extends BaseManager
 	{
 		$bean = new Image();
 		$bean->setRecipie($recipie);
-		$bean->setExtension($this->getExtension($uploadedFile));
+		$bean->setExtension(self::extensionOf($uploadedFile));
 		$this->updateInternal($bean, $name);
 		parent::persist($bean);
 
@@ -44,9 +44,8 @@ class ImageManager extends BaseManager
 
 		if(null != $uploadedFile) {
 			$this->cleanFile($bean);
+			$bean->setExtension(self::extensionOf($uploadedFile));
 			$this->saveFile($bean, $uploadedFile);
-
-			$bean->setExtension($this->getExtension($uploadedFile));
 			parent::persist($bean);
 		}
 	}
@@ -66,9 +65,16 @@ class ImageManager extends BaseManager
 		return $this->app['upload_dir'] . 'images/';
 	}
 
-	private function getExtension(UploadedFile $uploadedFile)
+	/**
+	 * Extension to store a picture under, from its content: what the client says is never trusted.
+	 *
+	 * @return string|null null when the file is not an accepted picture
+	 */
+	public static function extensionOf(UploadedFile $uploadedFile)
 	{
-		$pathinfo = pathinfo($uploadedFile->getClientOriginalName());
-		return $pathinfo["extension"];
+		$types = array('image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp');
+		$type = $uploadedFile->isValid() ? $uploadedFile->getMimeType() : null;
+
+		return isset($types[$type]) ? $types[$type] : null;
 	}
 }

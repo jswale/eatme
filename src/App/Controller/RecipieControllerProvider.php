@@ -7,6 +7,7 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 
 use App\Controller\BaseControllerProvider;
 use App\Domain\Category;
+use App\Manager\ImageManager;
 
 class RecipieControllerProvider extends BaseControllerProvider {
 
@@ -113,7 +114,7 @@ class RecipieControllerProvider extends BaseControllerProvider {
 						if(null == $recipie) {
 							return $app->redirect($app['url_generator']->generate('accessDenied'));
 						} else {
-							if (!($app['security']->isGranted('ROLE_USER') && ($app['security']->isGranted('ROLE_ADMIN') || $app['user']->getId() == $recipie->getUser()->getId() ))) {
+							if (!($app['security']->isGranted('ROLE_USER') && ($app['security']->isGranted('ROLE_ADMIN') || $recipie->getUser() && $app['user']->getId() == $recipie->getUser()->getId() ))) {
 								return $app->redirect($app['url_generator']->generate('accessDenied'));
 							}
 						}
@@ -154,7 +155,21 @@ class RecipieControllerProvider extends BaseControllerProvider {
 
 					$form->handleRequest($request);
 
-					if ($form->isSubmitted() && $form->isValid()) {
+					// checked before anything is written: a new picture needs a file, and only pictures are accepted
+					$rejected = false;
+					$posted = $request->request->get("form");
+					$files = $request->files->get("form");
+					foreach(isset($posted['images']) ? $posted['images'] : array() as $key => $imageJson) {
+						$file = isset($files['images'][$key]['file']) ? $files['images'][$key]['file'] : null;
+						if(null === $file ? "-1" == $imageJson["id"] : null === ImageManager::extensionOf($file)) {
+							$rejected = true;
+						}
+					}
+					if($rejected) {
+						$app['session']->getFlashBag()->add('danger', 'Error.Image.invalid');
+					}
+
+					if ($form->isSubmitted() && $form->isValid() && !$rejected) {
 
 						$data = $request->request->get("form");
 
@@ -187,10 +202,13 @@ class RecipieControllerProvider extends BaseControllerProvider {
 								$imageId = $imageJson["id"];
 								$image = null;
 								if("-1" == $imageId) {
-									$image = $imageManager->create($recipie, $imageJson["name"], $files['images'][$imageJsonId]['file']);
+									$image = $imageManager->create($recipie, $imageJson["name"], isset($files['images'][$imageJsonId]['file']) ? $files['images'][$imageJsonId]['file'] : null);
 								} else {
-									$image = $imageManager->getById($imageId);
-									$imageManager->update($image, $imageJson["name"], $files['images'][$imageJsonId]['file']);
+									if(!isset($imagesToDelete[$imageId])) {
+										continue; // not a line of this recipe
+									}
+									$image = $imagesToDelete[$imageId];
+									$imageManager->update($image, $imageJson["name"], isset($files['images'][$imageJsonId]['file']) ? $files['images'][$imageJsonId]['file'] : null);
 									unset($imagesToDelete[$imageId]);
 								}
 								$recipie->addImage($image);
@@ -249,7 +267,10 @@ class RecipieControllerProvider extends BaseControllerProvider {
 								if("-1" == $timerId) {
 									$timer = $timerManager->create($recipie, $timerJson["name"], $timerJson["value"]);
 								} else {
-									$timer = $timerManager->getById($timerId);
+									if(!isset($timersToDelete[$timerId])) {
+										continue; // not a line of this recipe
+									}
+									$timer = $timersToDelete[$timerId];
 									$timerManager->update($timer, $timerJson["name"], $timerJson["value"]);
 									unset($timersToDelete[$timerId]);
 								}
@@ -278,7 +299,10 @@ class RecipieControllerProvider extends BaseControllerProvider {
 								if("-1" == $ingredientGroupId) {
 									$ingredientGroup = $ingredientGroupManager->create($recipie, $ingredientGroupJson["name"]);
 								} else {
-									$ingredientGroup = $ingredientGroupManager->getById($ingredientGroupId);
+									if(!isset($ingredientGroupsToDelete[$ingredientGroupId])) {
+										continue; // not a line of this recipe
+									}
+									$ingredientGroup = $ingredientGroupsToDelete[$ingredientGroupId];
 									$ingredientGroupManager->update($ingredientGroup, $ingredientGroupJson["name"]);
 									unset($ingredientGroupsToDelete[$ingredientGroupId]);
 								}
@@ -302,7 +326,10 @@ class RecipieControllerProvider extends BaseControllerProvider {
 									if("-1" == $ingredientId) {
 										$ingredient = $ingredientManager->create($ingredientGroup, $ingredientJson["name"], $ingredientJson["quantity"], $ingredientJson["unit"], $ref);
 									} else {
-										$ingredient = $ingredientManager->getById($ingredientId);
+										if(!isset($ingredientsToDelete[$ingredientId])) {
+											continue; // not a line of this recipe
+										}
+										$ingredient = $ingredientsToDelete[$ingredientId];
 										$ingredientManager->update($ingredient, $ingredientJson["name"], $ingredientJson["quantity"], $ingredientJson["unit"], $ref);
 										unset($ingredientsToDelete[$ingredientId]);
 									}
@@ -341,7 +368,10 @@ class RecipieControllerProvider extends BaseControllerProvider {
 								if("-1" == $stepGroupId) {
 									$stepGroup = $stepGroupManager->create($recipie, $stepGroupJson["name"]);
 								} else {
-									$stepGroup = $stepGroupManager->getById($stepGroupId);
+									if(!isset($stepGroupsToDelete[$stepGroupId])) {
+										continue; // not a line of this recipe
+									}
+									$stepGroup = $stepGroupsToDelete[$stepGroupId];
 									$stepGroupManager->update($stepGroup, $stepGroupJson["name"]);
 									unset($stepGroupsToDelete[$stepGroupId]);
 								}
@@ -358,7 +388,10 @@ class RecipieControllerProvider extends BaseControllerProvider {
 									if("-1" == $stepId) {
 										$step = $stepManager->create($stepGroup, $stepJson["description"]);
 									} else {
-										$step = $stepManager->getById($stepId);
+										if(!isset($stepsToDelete[$stepId])) {
+											continue; // not a line of this recipe
+										}
+										$step = $stepsToDelete[$stepId];
 										$stepManager->update($step, $stepJson["description"]);
 										unset($stepsToDelete[$stepId]);
 									}

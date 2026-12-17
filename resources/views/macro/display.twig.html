@@ -30,7 +30,7 @@
 
 {% macro recipieLink(recipie, name) %}
 {% spaceless %}
-	<a href="{{ path('recipieDetail', {id: recipie.id, name: recipie.cleanName}) }}" rel="bookmark" title="Voir la recette : {{ recipie.name }}">{{ (name|default(recipie.name))|raw }}</a>
+	<a href="{{ path('recipieDetail', {id: recipie.id, name: recipie.cleanName}) }}" rel="bookmark" title="Voir la recette : {{ recipie.name }}">{% if name|default %}{{ name|raw }}{% else %}{{ recipie.name }}{% endif %}</a>
 {% endspaceless %}
 {% endmacro %}
 

@@ -213,8 +213,9 @@ class RecipieManager extends BaseManager
 
 		$qb->from($this->class, "b");
 		$qb->where("b.category = :category")->setParameter(":category", $category);
-		if(count($includeIds)>0) {
-			$qb->andWhere("b.id in(:includes)")->setParameter(':includes', $includeIds);
+		if(count($includes) > 0) {
+			// no recipe holds the ingredients: no result, not every recipe
+			$qb->andWhere("b.id in(:includes)")->setParameter(':includes', $includeIds ?: array(0));
 		}
 		if(count($excludeIds)>0) {
 			$qb->andWhere("b.id not in(:excludes)")->setParameter(':excludes', $excludeIds);

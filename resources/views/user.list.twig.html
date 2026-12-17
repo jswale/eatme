@@ -31,7 +31,7 @@
 		{% for user in users %}
 			<tr>
 				<td>
-					<a href="{{ path('userDelete', {id: user.id}) }}" title="Supprimer">
+					<a href="{{ path('userDelete', {id: user.id, _token: csrf_token('delete')}) }}" title="Supprimer">
 						<span class="glyphicon glyphicon-trash"/>
 					</a>
 					&#160;

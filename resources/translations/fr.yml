@@ -132,3 +132,4 @@ Search.addCriteriaWithout: Sans l'ingrédient
 Breadcrumb.search: Recherche
 
 Footer.text: © 2016 Jonathan Swale
+Error.Image.invalid: Image manquante ou refusée (jpg, png, gif ou webp)

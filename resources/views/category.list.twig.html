@@ -26,7 +26,7 @@
 		{% for category in categories %}
 			<tr>
 				<td>
-					<a href="{{ path('categoryDelete', {id: category.id}) }}" title="Supprimer">
+					<a href="{{ path('categoryDelete', {id: category.id, _token: csrf_token('delete')}) }}" title="Supprimer">
 						<span class="glyphicon glyphicon-trash"/>
 					</a>
 					&#160;

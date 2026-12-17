@@ -167,6 +167,14 @@ class Application extends SilexApplication
             return $twig;
         }));
 
+        // deletions are plain links: they must carry the token of the page that showed them
+        $app->before(function (\Symfony\Component\HttpFoundation\Request $request) use ($app) {
+            if (preg_match('/Delete$/', $request->attributes->get('_route'))
+                && !$app['form.csrf_provider']->isTokenValid(new \Symfony\Component\Security\Csrf\CsrfToken('delete', $request->query->get('_token')))) {
+                return new \Symfony\Component\HttpFoundation\Response('Invalid token, reload the page.', 403);
+            }
+        });
+
        	// ManagerProvider
        	$app->register(new ManagerProvider());
 
