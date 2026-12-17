@@ -2,14 +2,18 @@
 
 namespace App\Tests;
 
+use App\Command\CreateAdminCommand;
 use App\Entity\Category;
 use App\Entity\Recipie;
 use App\Entity\Tag;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class SiteTest extends WebTestCase
@@ -266,6 +270,137 @@ class SiteTest extends WebTestCase
         self::assertSame(['un', 'deux'], $edit([['description' => 'un'], ['description' => 'deux']]));
         // the lines are sent in the order of the screen, with their former numbers
         self::assertSame(['deux', 'trois', 'un'], $edit([1 => ['description' => 'deux'], 2 => ['description' => 'trois'], 0 => ['description' => 'un']]));
+    }
+
+    public function testAccountsCanBeChangedAndDeleted(): void
+    {
+        $this->login('password');
+        $id = $this->createRecipie()->id;
+        $this->createUser('bob');
+        $bob = $this->user('bob');
+
+        // a new password replaces the former one
+        $this->client->loginUser($bob);
+        $this->client->request('GET', '/admin/user/myAccount');
+        $this->client->submitForm('Valider', ['user[plainPassword][first]' => 'nouveau secret', 'user[plainPassword][second]' => 'autre']);
+        self::assertResponseStatusCodeSame(422);
+        $this->client->submitForm('Valider', ['user[plainPassword][first]' => 'nouveau secret', 'user[plainPassword][second]' => 'nouveau secret']);
+        self::assertResponseRedirects('/admin/user/myAccount');
+        self::assertTrue(password_verify('nouveau secret', $this->user('bob')->password));
+
+        // the recipes of a deleted user stay, signed with their name
+        $this->em()->clear();
+        $recipie = $this->em()->find(Recipie::class, $id);
+        $recipie->user = $this->em()->getRepository(User::class)->findOneBy(['username' => 'bob']);
+        $this->em()->flush();
+
+        $this->client->loginUser($this->user('admin'));
+        $crawler = $this->client->request('GET', '/admin/user/list');
+        // one cannot delete oneself
+        $this->client->submit($crawler->filter('form[action="/admin/user/'.$this->user('admin')->id.'/delete"]')->form());
+        self::assertNotNull($this->user('admin'));
+        $crawler = $this->client->request('GET', '/admin/user/list');
+        $this->client->submit($crawler->filter('form[action="/admin/user/'.$this->user('bob')->id.'/delete"]')->form());
+        self::assertResponseRedirects('/admin/user/list');
+        self::assertSame(0, $this->em()->getRepository(User::class)->count(['username' => 'bob']));
+        $recipie = $this->em()->find(Recipie::class, $id);
+        self::assertNull($recipie->user);
+        self::assertSame('bob', $recipie->author);
+    }
+
+    public function testMembersOnlyManageTheirOwnRecipes(): void
+    {
+        $this->login('password');
+        $id = $this->createRecipie()->id;
+        $this->createUser('bob');
+        $this->client->loginUser($this->user('bob'));
+
+        self::assertCount(0, $this->client->request('GET', '/admin/recipie/list')->filter('[data-table-target="row"]'));
+        $this->client->request('GET', '/recettes/detail/'.$id.'/x');
+        self::assertSelectorNotExists('form[action="/admin/recipie/delete/'.$id.'"]');
+        $this->client->request('POST', '/admin/recipie/delete/'.$id);
+        self::assertNotNull($this->em()->find(Recipie::class, $id));
+        $this->client->loginUser($this->user('bob'));
+
+        // a copy belongs to the one who made it
+        $crawler = $this->client->request('GET', '/recettes/detail/'.$id.'/x');
+        $this->client->submit($crawler->filter('form[action="/admin/recipie/duplicate/'.$id.'"]')->form());
+        self::assertResponseRedirects();
+        self::assertCount(1, $this->client->request('GET', '/admin/recipie/list')->filter('[data-table-target="row"]'));
+    }
+
+    public function testCategoriesAreCreatedRenamedAndDeleted(): void
+    {
+        $this->login('password');
+
+        $this->client->request('GET', '/admin/category/create');
+        $this->client->submitForm('Valider', ['name[name]' => 'Soupe']);
+        self::assertResponseRedirects('/admin/category/list');
+        $id = $this->em()->getRepository(Category::class)->findOneBy(['name' => 'Soupe'])->id;
+
+        $this->client->request('GET', '/admin/category/'.$id.'/edit');
+        $this->client->submitForm('Valider', ['name[name]' => 'Potage']);
+        $this->em()->clear();
+        self::assertSame('Potage', $this->em()->find(Category::class, $id)->name);
+
+        // unused, it can go
+        $crawler = $this->client->request('GET', '/admin/category/list');
+        $this->client->submit($crawler->filter('form[action="/admin/category/'.$id.'/delete"]')->form());
+        $this->em()->clear();
+        self::assertNull($this->em()->find(Category::class, $id));
+    }
+
+    public function testTheLibraryIsSplitInPages(): void
+    {
+        for ($i = 1; $i <= 13; ++$i) {
+            $recipie = new Recipie();
+            $recipie->name = sprintf('Plat %02d', $i);
+            $recipie->category = $this->em()->getRepository(Category::class)->findOneBy([]);
+            $this->em()->persist($recipie);
+        }
+        $this->em()->flush();
+
+        self::assertCount(12, $this->client->request('GET', '/?sort=name')->filter('article.recipie'));
+        $second = $this->client->request('GET', '/recettes/page/2?sort=name');
+        self::assertCount(1, $second->filter('article.recipie'));
+        self::assertStringContainsString('Plat 13', $second->filter('article.recipie')->text());
+        // the pages keep the filters
+        self::assertStringContainsString('sort=name', $second->filter('.pagination a')->first()->attr('href'));
+    }
+
+    public function testCommandsPrepareANewSite(): void
+    {
+        $application = new Application(static::$kernel);
+
+        $categories = new CommandTester($application->find('app:load-categories'));
+        $categories->execute([]);
+        $categories->execute([]);
+        // "Dessert" was there already, and a second run adds nothing
+        self::assertSame(8, $this->em()->getRepository(Category::class)->count());
+
+        // the hidden question cannot be answered by a test on Windows, so the console is replaced
+        $command = static::getContainer()->get(CreateAdminCommand::class);
+        $run = function (string $password) use ($command): int {
+            $io = $this->createStub(SymfonyStyle::class);
+            $io->method('askHidden')->willReturn($password);
+
+            return $command($io, 'root');
+        };
+        self::assertSame(1, $run('court'));
+        self::assertSame(0, $run('assez long'));
+        self::assertTrue($this->user('root')->admin);
+        self::assertTrue(password_verify('assez long', $this->user('root')->password));
+        self::assertSame(1, $run('assez long'), 'the user exists');
+    }
+
+    private function createUser(string $username): void
+    {
+        $user = new User();
+        $user->username = $user->name = $username;
+        $user->password = 'unused';
+        $user->salt = '';
+        $this->em()->persist($user);
+        $this->em()->flush();
     }
 
     private function createRecipie(): Recipie

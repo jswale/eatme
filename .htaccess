@@ -1,0 +1,3 @@
+# For hosts that serve the project folder itself (OVH shared hosting): only public/ is reachable.
+RewriteEngine On
+RewriteRule ^(.*)$ public/$1 [L]

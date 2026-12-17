@@ -29,4 +29,4 @@ The existing data is used as is. Back it up first: passwords are rehashed at eac
 2. `php bin/console doctrine:schema:update --dump-sql` must only create `eatme_favorite` (with its two constraints) and add `eatme_recipie.duration`; then run it again with `--force`. Existing data is not touched.
 3. Copy `web/upload/` to `public/upload/`.
 4. `composer install --no-dev --optimize-autoloader`, then `php bin/console asset-map:compile`.
-5. Point the web server at `public/`.
+5. Point the web server at `public/`. Where only the project folder can be served (OVH shared hosting), the `.htaccess` at its root sends every request there.
