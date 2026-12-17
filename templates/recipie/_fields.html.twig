@@ -1,0 +1,83 @@
+{# One macro per kind of line, used both for the stored lines and for the prototype of new ones. #}
+{% macro removeButton() %}
+    <button type="button" class="btn btn-outline-danger btn-sm" data-action="collection#remove" aria-label="{{ 'Delete'|trans }}" title="{{ 'Delete'|trans }}">×</button>
+{% endmacro %}
+
+{% macro image(form) %}
+    <div class="row g-2 mb-2" data-row>
+        <div class="col">{{ form_row(form.name) }}</div>
+        <div class="col">{{ form_row(form.file) }}</div>
+        <div class="col-auto">{{ _self.removeButton() }}</div>
+    </div>
+{% endmacro %}
+
+{% macro timer(form) %}
+    <div class="row g-2 mb-2" data-row>
+        <div class="col">{{ form_row(form.name) }}</div>
+        <div class="col">{{ form_row(form.value) }}</div>
+        <div class="col-auto">{{ _self.removeButton() }}</div>
+    </div>
+{% endmacro %}
+
+{% macro ingredient(form) %}
+    <div class="row g-2 mb-2" data-row>
+        <div class="col-md-4">{{ form_row(form.name) }}</div>
+        <div class="col-md-2">{{ form_row(form.quantity) }}</div>
+        <div class="col-md-3">{{ form_row(form.unit) }}</div>
+        <div class="col-md-2">{{ form_row(form.ref) }}</div>
+        <div class="col-auto">{{ _self.removeButton() }}</div>
+    </div>
+{% endmacro %}
+
+{% macro step(form) %}
+    <div class="row g-2 mb-2" data-row>
+        <div class="col">{{ form_row(form.description) }}</div>
+        <div class="col-auto d-flex flex-column gap-1">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="collection#up" aria-label="{{ 'Move.up'|trans }}" title="{{ 'Move.up'|trans }}">↑</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="collection#down" aria-label="{{ 'Move.down'|trans }}" title="{{ 'Move.down'|trans }}">↓</button>
+            {{ _self.removeButton() }}
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro collection(field, kind, placeholder, addLabel) %}
+    <div data-controller="collection" data-collection-placeholder-value="{{ placeholder }}"
+         data-collection-index-value="{{ field|length ? max(field|keys) + 1 : 0 }}">
+        {{ form_errors(field) }}
+        <div data-collection-target="list">
+            {% for child in field %}{{ _self.line(kind, child) }}{% endfor %}
+        </div>
+        <template data-collection-target="prototype">{{ _self.line(kind, field.vars.prototype) }}</template>
+        <button type="button" class="btn btn-success btn-sm" data-action="collection#add">+ {{ addLabel|trans }}</button>
+    </div>
+    {% do field.setRendered %}
+{% endmacro %}
+
+{% macro ingredientGroup(form) %}
+    <div class="card mb-2" data-row>
+        <div class="card-body">
+            <div class="d-flex gap-2"><div class="flex-grow-1">{{ form_row(form.name) }}</div><div>{{ _self.removeButton() }}</div></div>
+            {{ _self.collection(form.ingredients, 'ingredient', '__ingredient__', 'Recipie.CreateOrUpdate.Field.IngredientGroup.add') }}
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro stepGroup(form) %}
+    <div class="card mb-2" data-row>
+        <div class="card-body">
+            <div class="d-flex gap-2"><div class="flex-grow-1">{{ form_row(form.name) }}</div><div>{{ _self.removeButton() }}</div></div>
+            {{ _self.collection(form.steps, 'step', '__step__', 'Recipie.CreateOrUpdate.Field.StepGroup.add') }}
+        </div>
+    </div>
+{% endmacro %}
+
+{# macros cannot be called by a name held in a variable #}
+{% macro line(kind, form) %}
+    {%- if kind == 'image' %}{{ _self.image(form) }}
+    {%- elseif kind == 'timer' %}{{ _self.timer(form) }}
+    {%- elseif kind == 'ingredient' %}{{ _self.ingredient(form) }}
+    {%- elseif kind == 'step' %}{{ _self.step(form) }}
+    {%- elseif kind == 'ingredientGroup' %}{{ _self.ingredientGroup(form) }}
+    {%- else %}{{ _self.stepGroup(form) }}
+    {%- endif %}
+{% endmacro %}

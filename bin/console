@@ -1,15 +1,21 @@
 #!/usr/bin/env php
 <?php
 
-use Symfony\Component\Console\Input\ArgvInput;
+use App\Kernel;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 
-error_reporting(E_ALL & ~E_DEPRECATED); // the 2016 dependencies are noisy on PHP 8
+if (!is_dir(dirname(__DIR__).'/vendor')) {
+    throw new LogicException('Dependencies are missing. Try running "composer install".');
+}
 
-require_once __DIR__.'/../vendor/autoload.php';
+if (!is_file(dirname(__DIR__).'/vendor/autoload_runtime.php')) {
+    throw new LogicException('Symfony Runtime is missing. Try running "composer require symfony/runtime".');
+}
 
-$input = new ArgvInput();
-$env = $input->getParameterOption(array('--env', '-e'), getenv('SYMFONY_ENV') ?: 'dev');
+require_once dirname(__DIR__).'/vendor/autoload_runtime.php';
 
-$app = new App\Application($env);
-$console = new App\Console\Application($app);
-$console->run();
+return function (array $context) {
+    $kernel = new Kernel($context['APP_ENV'], (bool) $context['APP_DEBUG']);
+
+    return new Application($kernel);
+};

@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+{% set mainNavItem = 'account' %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('homepage') }}">{{ 'Homepage'|trans }}</a></li>
+    <li class="breadcrumb-item active">{{ 'Login'|trans }}</li>
+{% endblock %}
+
+{% block content %}
+    <div class="panel-page panel-narrow">
+        <h1 class="h3 mb-3">{{ 'Login'|trans }}</h1>
+        {% if error %}<div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>{% endif %}
+        <form action="{{ path('login') }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+            <div class="mb-3">
+                <label class="form-label" for="username">{{ 'Login.Username'|trans }}</label>
+                <input type="text" class="form-control" id="username" name="_username" value="{{ username }}" required autocomplete="username">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">{{ 'Login.Password'|trans }}</label>
+                <input type="password" class="form-control" id="password" name="_password" required autocomplete="current-password">
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="remember_me" name="_remember_me" checked>
+                <label class="form-check-label" for="remember_me">{{ 'Login.rememberMe'|trans }}</label>
+            </div>
+            <button class="btn btn-primary w-100">{{ 'Validate'|trans }}</button>
+        </form>
+    </div>
+{% endblock %}

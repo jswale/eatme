@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+    <title>{{ 'SiteName'|trans }}</title>
+    <description>{{ 'SiteTitle'|trans }}</description>
+    <lastBuildDate>{{ 'now'|date('r') }}</lastBuildDate>
+    <link>{{ url('homepage') }}</link>
+    {% for recipie in searchResult.records %}
+    <item>
+        <title>{{ recipie.name }}</title>
+        <description>{{ recipie.description }}</description>
+        <pubDate>{{ recipie.createDate|date('r') }}</pubDate>
+        <link>{{ url('recipieDetail', {id: recipie.id, name: recipie.cleanName}) }}</link>
+    </item>
+    {% endfor %}
+</channel>
+</rss>

@@ -1,0 +1,10 @@
+{% if is_granted('ROLE_USER') %}
+    {% set liked = recipie.id in favorites %}
+    <form method="post" action="{{ path('recipieFavorite', {id: recipie.id}) }}" class="{{ class }}" data-controller="favorite" data-action="favorite#toggle"
+          data-favorite-add-value="{{ 'Favorite.add'|trans }}" data-favorite-remove-value="{{ 'Favorite.remove'|trans }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('favorite') }}">
+        <button class="{{ button|default('') }}" aria-pressed="{{ liked ? 'true' : 'false' }}" aria-label="{{ (liked ? 'Favorite.remove' : 'Favorite.add')|trans }}" title="{{ (liked ? 'Favorite.remove' : 'Favorite.add')|trans }}">
+            <span aria-hidden="true">{{ liked ? '♥' : '♡' }}</span>
+        </button>
+    </form>
+{% endif %}

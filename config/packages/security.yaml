@@ -1,0 +1,49 @@
+security:
+    password_hashers:
+        # hashes written by the former site, rehashed at the next login
+        legacy:
+            algorithm: sha512
+            encode_as_base64: true
+            iterations: 5000
+        App\Entity\User:
+            algorithm: auto
+            migrate_from: [legacy]
+
+    providers:
+        users:
+            entity: { class: App\Entity\User, property: username }
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler|_wdt|assets|build)/
+            security: false
+        main:
+            lazy: true
+            provider: users
+            form_login:
+                login_path: login
+                check_path: login
+                enable_csrf: true
+            logout:
+                path: /logout
+                enable_csrf: true
+            remember_me:
+                secret: '%kernel.secret%'
+
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_USER
+
+    access_control:
+        - { path: ^/admin/user/myAccount$, roles: ROLE_USER }
+        - { path: ^/admin/recipie/, roles: ROLE_USER }
+        - { path: ^/admin/, roles: ROLE_ADMIN }
+
+when@test:
+    security:
+        password_hashers:
+            App\Entity\User:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10
+                migrate_from: [legacy]

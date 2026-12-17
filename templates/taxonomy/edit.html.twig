@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+{% set mainNavItem = 'admin' %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('homepage') }}">{{ 'Homepage'|trans }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ path(kind ~ 'List') }}">{{ title|trans }}</a></li>
+    <li class="breadcrumb-item active">{{ (label ~ (new ? '.Create.title' : '.Edit.title'))|trans }}</li>
+{% endblock %}
+
+{% block content %}
+    <div class="panel-page">
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button class="btn btn-primary">{{ 'Validate'|trans }}</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}
