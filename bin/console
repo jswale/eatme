@@ -3,6 +3,8 @@
 
 use Symfony\Component\Console\Input\ArgvInput;
 
+error_reporting(E_ALL & ~E_DEPRECATED); // the 2016 dependencies are noisy on PHP 8
+
 require_once __DIR__.'/../vendor/autoload.php';
 
 $input = new ArgvInput();

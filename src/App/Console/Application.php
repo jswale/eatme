@@ -204,7 +204,7 @@ EOT
             ->register('fixture:loadUserAdmin')
             ->setDescription('Creation du user admin')
             ->setCode(function (InputInterface $input, OutputInterface $output) {
-            	$this->silexApp['user.manager']->create("Administrator", "admin", "password", true);
+            	$this->silexApp['user.manager']->create("admin", "Administrator", true, "password");
             });
     }
 }

@@ -214,7 +214,7 @@ class RecipieControllerProvider extends BaseControllerProvider {
 						if(array_key_exists("tags", $data)) {
 							$tags = trim($data['tags']);
 							if(!empty(trim($data['tags']))) {
-								$tags = split(",", $tags);
+								$tags = explode(",", $tags);
 								foreach($tags as $tagName) {
 									$tagName = trim($tagName);
 									$tag = $tagManager->getByName($tagName);
@@ -320,7 +320,6 @@ class RecipieControllerProvider extends BaseControllerProvider {
 						}
 
 						foreach($ingredientGroupsToDelete as $ingredientGroupId => $ingredientGroup) {
-							echo "Removing $ingredientGroupId";
 							$ingredientGroupManager->remove($ingredientGroup);
 						}
 						// ----- END ----------------------
