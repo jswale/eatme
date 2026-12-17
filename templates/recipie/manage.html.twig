@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+{% import 'macro/display.html.twig' as display %}
+{% set mainNavItem = 'manage' %}
+
+{% block content %}
+    <div data-controller="table">
+        <div class="head">
+            <h1 class="mb-0">{{ 'Manage.title'|trans }}</h1>
+            <input type="search" class="form-control" placeholder="{{ 'Library.filter'|trans }}…" aria-label="{{ 'Library.filter'|trans }}" data-action="table#filter">
+        </div>
+        {% set categories = items|map(r => r.category ? r.category.id : 0)|reduce((seen, id) => id in seen ? seen : seen|merge([id]), []) %}
+        <div class="kpis">
+            <div><b>{{ items|length }}</b>{{ 'Manage.recipes'|trans }}</div>
+            <div><b>{{ categories|length }}</b>{{ 'Manage.categories'|trans }}</div>
+            <div><b>{{ items|filter(r => r.duration is not null and r.duration <= 30)|length }}</b>{{ 'Manage.quick'|trans }}</div>
+            <div><b>{{ favorites|length }}</b>{{ 'Manage.favorites'|trans }}</div>
+        </div>
+        <div class="panel table-responsive">
+            <table class="table">
+                <tbody>
+                {% for recipie in items %}
+                    <tr data-table-target="row">
+                        <td style="width: 1%">{% if recipie.images|length %}<img class="thumb" src="{{ asset('upload/images/' ~ recipie.images.first.filename) }}" alt="">{% endif %}</td>
+                        <td>
+                            <a class="fw-semibold" href="{{ path('recipieDetail', {id: recipie.id, name: recipie.cleanName}) }}">{{ recipie.name }}</a>
+                            <div class="meta">{{ recipie.tags|map(t => t.name)|join(', ') }}</div>
+                        </td>
+                        <td class="d-none d-md-table-cell">{{ recipie.category ? recipie.category.name }}</td>
+                        <td class="d-none d-md-table-cell text-nowrap">{% if recipie.duration is not null %}{{ recipie.duration }} {{ 'Minutes.short'|trans }}{% endif %}</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ path('recipieCreateOUpdate', {id: recipie.id}) }}">{{ 'Edit'|trans }}</a>
+                            <form method="post" action="{{ path('recipieDuplicate', {id: recipie.id}) }}" class="d-inline">
+                                <input type="hidden" name="_token" value="{{ csrf_token('duplicate') }}">
+                                <button class="btn btn-sm btn-outline-secondary">{{ 'Duplicate'|trans }}</button>
+                            </form>
+                            {% if is_granted('ROLE_ADMIN') %}{{ display.deleteButton(path('recipieDelete', {id: recipie.id}), 'Delete'|trans) }}{% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td><i>{{ 'Recipie.List.none'|trans }}</i></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

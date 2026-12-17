@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+{% import 'macro/display.html.twig' as display %}
+{% set mainNavItem = 'admin' %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('homepage') }}">{{ 'Homepage'|trans }}</a></li>
+    <li class="breadcrumb-item">{{ 'Admin'|trans }}</li>
+    <li class="breadcrumb-item active">{{ title|trans }}</li>
+{% endblock %}
+
+{% block content %}
+    <div class="panel-page">
+        <table class="table table-striped table-bordered">
+            <thead><tr><th>#</th><th>{{ (label ~ '.Field.name')|trans }}</th></tr></thead>
+            <tbody>
+            {% for item in items %}
+                <tr>
+                    <td class="text-nowrap" style="width: 1%">
+                        <a href="{{ path(kind ~ 'Update', {id: item.id}) }}" class="btn btn-sm btn-outline-primary">{{ 'Edit'|trans }}</a>
+                        {{ display.deleteButton(path(kind ~ 'Delete', {id: item.id}), 'Delete'|trans) }}
+                    </td>
+                    <td>{{ item.name }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="2"><i>{{ (label ~ '.List.none')|trans }}</i></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <a class="btn btn-primary" href="{{ path(kind ~ 'Create') }}">{{ (label ~ '.List.new')|trans }}</a>
+    </div>
+{% endblock %}

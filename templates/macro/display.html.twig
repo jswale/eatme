@@ -1,0 +1,31 @@
+{% macro categoryLink(category) -%}
+    <a href="{{ path('categories', {page: 1, id: category.id, name: category.name|replace({' ': '-', '/': '-'})}) }}">{{ category.name|capitalize }}</a>
+{%- endmacro %}
+
+{% macro tagLink(tag) -%}
+    <a href="{{ path('tags', {page: 1, id: tag.id, name: tag.name|replace({' ': '-', '/': '-'})}) }}">{{ tag.name|capitalize }}</a>
+{%- endmacro %}
+
+{% macro userLink(user) -%}
+    <a href="{{ path('user', {page: 1, id: user.id, name: user.name|replace({' ': '-', '/': '-'})}) }}">{{ user.name }}</a>
+{%- endmacro %}
+
+{% macro recipieMeta(recipie) %}
+    {% import _self as display %}
+    <blockquote class="blockquote">
+        <p>{{ recipie.description }}</p>
+        <footer class="blockquote-footer">
+            {{ 'Recipie.Detail.publishedOn'|trans }}
+            <time datetime="{{ recipie.createDate|date('c') }}">{{ recipie.createDate|date('d/m/Y') }}</time>
+            {{ 'Recipie.Detail.publichedBy'|trans }}
+            <cite>{% if recipie.user %}{{ display.userLink(recipie.user) }}{% else %}<strong>{{ recipie.author }}</strong>{% endif %}</cite>
+        </footer>
+    </blockquote>
+{% endmacro %}
+
+{% macro deleteButton(action, label, class) %}
+    <form method="post" action="{{ action }}" class="d-inline">
+        <input type="hidden" name="_token" value="{{ csrf_token('delete') }}">
+        <button class="{{ class|default('btn btn-sm btn-outline-danger') }}" onclick="return confirm({{ (label ~ ' ?')|json_encode }})">{{ label }}</button>
+    </form>
+{% endmacro %}

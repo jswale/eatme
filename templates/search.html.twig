@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+{% set mainNavItem = 'homepage' %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('homepage') }}">{{ 'Homepage'|trans }}</a></li>
+    <li class="breadcrumb-item active">{{ 'Advanced Search'|trans }}</li>
+{% endblock %}
+
+{% block content %}
+    <div class="panel-page">
+        <form action="{{ path('doAdvancedSearch') }}" method="post" class="mx-auto" style="max-width: 30rem" data-controller="search">
+            <div class="input-group mb-2">
+                <label class="input-group-text" for="category">{{ 'Category'|trans }}</label>
+                <select class="form-select" name="category" id="category">
+                    {% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div data-search-target="list"></div>
+            {% for field, label in {avec: 'Search.addCriteriaWith', sans: 'Search.addCriteriaWithout'} %}
+                <template data-search-target="{{ field }}">
+                    <div class="input-group mb-2" data-row>
+                        <span class="input-group-text">{{ label|trans }}</span>
+                        <input type="text" class="form-control" name="{{ field }}[]" aria-label="{{ label|trans }}">
+                        <button type="button" class="btn btn-outline-secondary" data-action="search#remove" aria-label="{{ 'Delete'|trans }}">×</button>
+                    </div>
+                </template>
+            {% endfor %}
+            <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
+                <button type="button" class="btn btn-success" data-action="search#add" data-search-kind-param="avec">{{ 'Search.addCriteriaWith'|trans }}</button>
+                <button type="button" class="btn btn-warning" data-action="search#add" data-search-kind-param="sans">{{ 'Search.addCriteriaWithout'|trans }}</button>
+            </div>
+            <button class="btn btn-primary d-block mx-auto">{{ 'Search'|trans }}</button>
+        </form>
+    </div>
+{% endblock %}

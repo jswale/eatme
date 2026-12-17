@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+{% import 'macro/display.html.twig' as display %}
+{% set mainNavItem = 'recipies' %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('homepage') }}">{{ 'Homepage'|trans }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('recipies', {page: 1}) }}">{{ 'Recipies'|trans }}</a></li>
+    {% if currentTag is defined %}
+        <li class="breadcrumb-item"><strong>{{ 'Tag'|trans }} :</strong> {{ display.tagLink(currentTag) }}</li>
+    {% elseif currentCategory is defined %}
+        <li class="breadcrumb-item"><strong>{{ 'Category'|trans }} :</strong> {{ display.categoryLink(currentCategory) }}</li>
+    {% elseif currentUser is defined %}
+        <li class="breadcrumb-item"><strong>{{ 'Author'|trans }} :</strong> {{ display.userLink(currentUser) }}</li>
+    {% elseif currentQuery is defined %}
+        <li class="breadcrumb-item"><strong>{{ 'Breadcrumb.search'|trans }} :</strong> {{ currentQuery }}</li>
+    {% elseif currentAdvancedQuery is defined %}
+        <li class="breadcrumb-item"><strong>{{ 'Category'|trans }} :</strong> {{ display.categoryLink(category) }}</li>
+        <li class="breadcrumb-item">
+            {% if include %}avec {{ include|join(', ') }}{% endif %}
+            {% if include and exclude %} et {% endif %}
+            {% if exclude %}sans {{ exclude|join(', ') }}{% endif %}
+        </li>
+    {% endif %}
+    <li class="breadcrumb-item active">
+        <span class="badge text-bg-secondary">{{ searchResult.total }}</span>
+        <em class="ms-2">Page {{ searchResult.page }}/{{ max(1, searchResult.total_page) }}</em>
+    </li>
+{% endblock %}
+
+{% block content %}
+    {% if searchResult.records %}
+        <div class="recipie-grid">
+            {% for recipie in searchResult.records %}{{ include('recipie/_card.html.twig') }}{% endfor %}
+        </div>
+    {% else %}
+        <p class="panel-page text-center"><i>{{ 'Recipie.List.none'|trans }}</i></p>
+    {% endif %}
+
+    {{ include('recipie/_pages.html.twig', {route: app.request.attributes.get('_route'), params: app.request.attributes.get('_route_params')}) }}
+{% endblock %}

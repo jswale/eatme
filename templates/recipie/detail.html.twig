@@ -1,0 +1,136 @@
+{% extends 'base.html.twig' %}
+{% import 'macro/display.html.twig' as display %}
+{% set mainNavItem = 'recipies' %}
+
+{% set metas = {
+    'og:type': 'article',
+    'og:title': recipie.name,
+    'og:description': recipie.description|default(recipie.name),
+    'og:url': url('recipieDetail', {id: recipie.id, name: recipie.cleanName}),
+    'og:image': recipie.images|length ? absolute_url(asset('upload/images/' ~ recipie.images.last.filename)) : null,
+    'og:tag': recipie.tags|map(tag => tag.name)|join(','),
+    'article:published_time': recipie.createDate|date(constant('DATE_ATOM')),
+    'article:modified_time': recipie.updateDate ? recipie.updateDate|date(constant('DATE_ATOM')) : null,
+    'article:section': recipie.category ? recipie.category.name : null,
+    'article:publisher': recipie.user ? recipie.user.name : recipie.author,
+} %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('homepage') }}">{{ 'Homepage'|trans }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('recipies', {page: 1}) }}">{{ 'Recipies'|trans }}</a></li>
+    {% if recipie.category %}<li class="breadcrumb-item">{{ display.categoryLink(recipie.category) }}</li>{% endif %}
+    <li class="breadcrumb-item active">{{ recipie.name }}</li>
+{% endblock %}
+
+{% block content %}
+{% set parts = (recipie.quantity ?? '')|trim|split(' ', 2) %}
+{% set base = parts|first matches '/^[1-9][0-9]*$/' ? parts|first : null %}
+{% set stepCount = 0 %}
+{% for group in recipie.stepGroups %}{% set stepCount = stepCount + group.steps|length %}{% endfor %}
+<article class="recipie split" data-controller="recipie cook" data-recipie-base-value="{{ base ?? 0 }}" data-recipie-unit-value="{{ base ? parts[1]|default('') : '' }}">
+    <div>
+        <div class="pic hero">
+            {% if recipie.images|length %}<img src="{{ asset('upload/images/' ~ recipie.images.first.filename) }}" alt="{{ recipie.images.first.name }}">
+            {% else %}<span aria-hidden="true">{{ recipie.name|first|upper }}</span>{% endif %}
+        </div>
+        <section class="panel mt-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h2 class="mb-0">{{ 'Recipie.Field.ingredients'|trans }}</h2>
+                <div class="stepper">
+                    <button type="button" data-action="recipie#change" data-recipie-sign-param="-1" aria-label="{{ 'Servings.less'|trans }}">−</button>
+                    <b data-recipie-target="servings" aria-live="polite">{{ base ? recipie.quantity : '× 1' }}</b>
+                    <button type="button" data-action="recipie#change" data-recipie-sign-param="1" aria-label="{{ 'Servings.more'|trans }}">+</button>
+                </div>
+            </div>
+            {% for group in recipie.ingredientGroups %}
+                {% if recipie.ingredientGroups|length > 1 %}<h3 class="h6 mt-3">{{ group.name }}</h3>{% endif %}
+                {% for ingredient in group.ingredients %}
+                    <label class="check">
+                        <input type="checkbox">
+                        <span>{{ ingredient.name|capitalize }}
+                            {% if ingredient.ref %}<a href="{{ path('recipieDetail', {id: ingredient.ref.id, name: ingredient.ref.cleanName}) }}" title="{{ ingredient.ref.name }}">→</a>{% endif %}</span>
+                        <b><span data-recipie-target="quantity" data-default="{{ ingredient.quantity }}">{{ ingredient.quantity }}</span> {{ ingredient.unit }}</b>
+                    </label>
+                {% endfor %}
+            {% endfor %}
+        </section>
+    </div>
+
+    <div>
+        <p class="meta mb-1">
+            {% if recipie.category %}{{ display.categoryLink(recipie.category) }}{% endif %}
+            {% for tag in recipie.tags %} · {{ display.tagLink(tag) }}{% endfor %}
+        </p>
+        <h1>{{ recipie.name }}</h1>
+        <p class="meta">
+            {{ 'Recipie.Detail.publishedOn'|trans }} <time datetime="{{ recipie.createDate|date('c') }}">{{ recipie.createDate|date('d/m/Y') }}</time>
+            {{ 'Recipie.Detail.publichedBy'|trans }}
+            {% if recipie.user %}{{ display.userLink(recipie.user) }}{% else %}<strong>{{ recipie.author }}</strong>{% endif %}
+        </p>
+        {% if recipie.description %}<p>{{ recipie.description }}</p>{% endif %}
+
+        <div class="stats">
+            {% if recipie.duration is not null %}<div><b>{{ recipie.duration }} {{ 'Minutes.short'|trans }}</b><span class="meta">{{ 'Recipie.Field.duration'|trans|split(' (')|first }}</span></div>{% endif %}
+            <div><b>{{ stepCount }}</b><span class="meta">{{ 'Manage.steps'|trans }}</span></div>
+            {% for timer in recipie.timers %}<div><b>{{ timer.value }}</b><span class="meta">{{ timer.name }}</span></div>{% endfor %}
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            {% if stepCount %}<button type="button" class="btn btn-primary" data-action="cook#start">▶ {{ 'Cook.start'|trans }}</button>{% endif %}
+            {% if is_granted('ROLE_ADMIN') or (app.user and recipie.user == app.user) %}
+                <a href="{{ path('recipieCreateOUpdate', {id: recipie.id}) }}" class="btn btn-outline-secondary">{{ 'Recipie.Detail.update'|trans }}</a>
+            {% endif %}
+            {% if is_granted('ROLE_USER') %}
+                <form method="post" action="{{ path('recipieDuplicate', {id: recipie.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('duplicate') }}">
+                    <button class="btn btn-outline-secondary">{{ 'Duplicate'|trans }}</button>
+                </form>
+            {% endif %}
+            {{ include('recipie/_favorite.html.twig', {class: 'fav position-static', button: 'btn btn-outline-secondary'}) }}
+        </div>
+
+        {% if stepCount %}
+            <section class="panel mb-3">
+                <h2>{{ 'Recipie.Field.steps'|trans }}</h2>
+                {% for group in recipie.stepGroups %}
+                    {% if recipie.stepGroups|length > 1 %}<h3 class="h6 mt-3">{{ group.name }}</h3>{% endif %}
+                    <ol class="steps">{% for step in group.steps %}<li data-cook-target="step">{{ step.description }}</li>{% endfor %}</ol>
+                {% endfor %}
+            </section>
+        {% endif %}
+
+        {% if recipie.images|length > 1 %}
+            <section class="panel mb-3">
+                <h2>{{ 'Recipie.Field.images'|trans }}</h2>
+                <div class="row g-3">
+                    {% for image in recipie.images %}
+                        <figure class="col-sm-6 mb-0">
+                            <img src="{{ asset('upload/images/' ~ image.filename) }}" alt="{{ image.name }}" class="img-fluid rounded-3" loading="lazy">
+                            <figcaption class="meta">{{ image.name }}</figcaption>
+                        </figure>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+
+        {% if is_granted('ROLE_ADMIN') %}
+            {{ display.deleteButton(path('recipieDelete', {id: recipie.id}), 'Recipie.Detail.delete'|trans, 'btn btn-outline-danger') }}
+        {% endif %}
+    </div>
+
+    <dialog class="cook" data-cook-target="dialog" aria-label="{{ 'Cook.start'|trans }}">
+        <div>
+            <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+                <span>{{ recipie.name }} · {{ 'Cook.step'|trans }} <span data-cook-target="counter"></span></span>
+                <button type="button" class="btn btn-outline-light" data-action="cook#close">{{ 'Close'|trans }}</button>
+            </div>
+            <div class="progress"><div class="progress-bar" data-cook-target="bar"></div></div>
+        </div>
+        <p class="big" data-cook-target="text" aria-live="polite"></p>
+        <div class="d-flex justify-content-between">
+            <button type="button" class="btn btn-outline-light" data-action="cook#previous" data-cook-target="previousButton">← {{ 'Cook.previous'|trans }}</button>
+            <button type="button" class="btn btn-primary" data-action="cook#next" data-cook-target="nextButton" data-next="{{ 'Cook.next'|trans }} →" data-done="{{ 'Cook.done'|trans }} ✓"></button>
+        </div>
+    </dialog>
+</article>
+{% endblock %}

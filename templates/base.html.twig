@@ -1,0 +1,64 @@
+{% set mainNavItem = mainNavItem|default('') %}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ 'SiteTitle'|trans }}</title>
+    <link rel="shortcut icon" type="image/png" href="{{ asset('favicon.png') }}">
+    {% for key, value in {'og:type': 'website', 'og:site_name': 'SiteTitle'|trans}|merge(metas|default({})) %}
+        {% if value %}<meta property="{{ key }}" content="{{ value }}">{% endif %}
+    {% endfor %}
+    {{ importmap('app') }}
+</head>
+<body>
+        <header class="navbar navbar-expand-lg sticky-top site-header">
+        <div class="container-fluid px-lg-4">
+            <a class="navbar-brand" href="{{ path('homepage') }}">Eat<span>Me</span></a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="menu">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link{{ mainNavItem in ['recipies', 'homepage'] ? ' active' }}" href="{{ path('homepage') }}">{{ 'Recipies'|trans }}</a></li>
+                {% if is_granted('ROLE_USER') %}
+                    <li class="nav-item"><a class="nav-link{{ mainNavItem == 'manage' ? ' active' }}" href="{{ path('recipieManage') }}">{{ 'Manage.menu'|trans }}</a></li>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <li class="nav-item dropdown">
+                            <button type="button" class="nav-link btn btn-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">{{ 'Admin'|trans }}</button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ path('tagList') }}">{{ 'Tags'|trans }}</a></li>
+                                <li><a class="dropdown-item" href="{{ path('categoryList') }}">{{ 'Categories'|trans }}</a></li>
+                                <li><a class="dropdown-item" href="{{ path('userList') }}">{{ 'Users'|trans }}</a></li>
+                                <li>
+                                    <form method="post" action="{{ path('adminNormalize') }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('normalize') }}">
+                                        <button class="dropdown-item">{{ 'Normalize'|trans }}</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{{ path('myAccount') }}">{{ 'Menu.MyAccount'|trans }}</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ logout_path() }}" title="{{ app.user.name }}">{{ 'Menu.Logout'|trans }}</a></li>
+                {% else %}
+                    <li class="nav-item"><a class="nav-link{{ mainNavItem == 'account' ? ' active' }}" href="{{ path('login') }}">{{ 'Login'|trans }}</a></li>
+                {% endif %}
+            </ul>
+            {% if is_granted('ROLE_USER') %}<a class="btn btn-primary ms-lg-2" href="{{ path('recipieCreateOUpdate') }}">+ {{ 'Menu.New_Recipie'|trans }}</a>{% endif %}
+        </div>
+        </div>
+    </header>
+
+    <div class="wrap">
+
+    {% if block('breadcrumb') is defined %}<nav aria-label="breadcrumb"><ol class="breadcrumb">{% block breadcrumb %}{% endblock %}</ol></nav>{% endif %}
+
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}<div class="alert alert-{{ type }}" role="alert">{{ message|trans }}</div>{% endfor %}
+    {% endfor %}
+
+    <main>{% block content %}{% endblock %}</main>
+
+    <footer class="site-footer text-center">{{ 'Footer.text'|trans({'%year%': 'now'|date('Y')}) }}</footer>
+    </div>
+</body>
+</html>

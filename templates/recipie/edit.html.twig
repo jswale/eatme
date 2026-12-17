@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+{% import 'recipie/_fields.html.twig' as fields %}
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('homepage') }}">{{ 'Homepage'|trans }}</a></li>
+    <li class="breadcrumb-item">{{ 'Recipie'|trans }}</li>
+    <li class="breadcrumb-item active">{{ (recipie.id ? 'Recipie.CreateOrUpdate.title.update' : 'Recipie.CreateOrUpdate.title.create')|trans }}</li>
+{% endblock %}
+
+{% block content %}
+    <div class="split" data-controller="preview" data-action="input->preview#refresh change->preview#refresh">
+    <div class="sticky-side d-none d-lg-block" aria-hidden="true">
+        <p class="meta mb-2">{{ 'Preview'|trans }}</p>
+        <article class="recipie-card">
+            <div class="pic"><img data-preview-target="image" alt="" {% if recipie.images|length %}src="{{ asset('upload/images/' ~ recipie.images.first.filename) }}"{% else %}hidden{% endif %}></div>
+            <div class="txt">
+                <h2 data-preview-target="name">{{ recipie.name }}</h2>
+                <p class="meta mb-1" data-preview-target="meta"></p>
+                <p class="mb-0" data-preview-target="description">{{ recipie.description }}</p>
+            </div>
+        </article>
+    </div>
+    <div class="panel-page">
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.name) }}
+            {{ form_row(form.description) }}
+            {{ form_row(form.quantity) }}
+            <div class="row g-3"><div class="col-sm-7">{{ form_row(form.category) }}</div><div class="col-sm-5">{{ form_row(form.duration) }}</div></div>
+            {{ form_row(form.tags) }}
+
+            {% for field, block in {
+                images: ['Recipie.Field.images', 'image', '__image__', 'Recipie.CreateOrUpdate.Field.images.add'],
+                timers: ['Recipie.Field.timers', 'timer', '__timer__', 'Recipie.CreateOrUpdate.Field.timers.add'],
+                ingredientGroups: ['Recipie.Field.ingredientGroups', 'ingredientGroup', '__igroup__', 'Recipie.CreateOrUpdate.Field.ingredientGroups.add'],
+                stepGroups: ['Recipie.Field.steps', 'stepGroup', '__sgroup__', 'Recipie.CreateOrUpdate.Field.stepGroups.add'],
+            } %}
+                <fieldset class="mb-3">
+                    <legend>{{ block[0]|trans }}</legend>
+                    {{ fields.collection(attribute(form, field), block[1], block[2], block[3]) }}
+                </fieldset>
+            {% endfor %}
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary">{{ 'Validate'|trans }}</button>
+                <a class="btn btn-outline-secondary" href="{{ path('recipieManage') }}">{{ 'Cancel'|trans }}</a>
+            </div>
+        {{ form_end(form) }}
+    </div>
+    </div>
+{% endblock %}

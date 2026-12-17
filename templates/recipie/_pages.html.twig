@@ -1,0 +1,9 @@
+{% if searchResult.total_page > 1 %}
+    <nav aria-label="Pages">
+        <ul class="pagination justify-content-center mt-4">
+            {% for i in max(1, searchResult.page - 5)..min(searchResult.total_page, searchResult.page + 5) %}
+                <li class="page-item{{ i == searchResult.page ? ' active' }}"><a class="page-link" href="{{ path(route, params|merge({page: i})) }}">{{ i }}</a></li>
+            {% endfor %}
+        </ul>
+    </nav>
+{% endif %}

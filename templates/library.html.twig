@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+{% set mainNavItem = 'homepage' %}
+
+{% block content %}
+    <form action="{{ path('homepage') }}" method="get" role="search" data-controller="library" data-action="input->library#later change->library#now submit->library#submit">
+        <div class="head">
+            <div>
+                <h1 class="mb-1">{{ 'Library.title'|trans }}</h1>
+                <p class="meta mb-0">{{ 'Library.count'|trans({'%count%': total}) }} ·
+                    <a href="{{ path('searchByIngredient') }}">{{ 'Advanced Search'|trans }}</a> ·
+                    <a href="{{ path('random') }}">{{ 'Index.View random recipie'|trans }}</a></p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <input type="search" class="form-control" name="q" value="{{ filters.q }}" placeholder="{{ 'Library.search'|trans }}" aria-label="{{ 'Search'|trans }}">
+                <select class="form-select" name="sort" aria-label="{{ 'Library.sort'|trans }}">
+                    {% for sort in ['new', 'time', 'name'] %}<option value="{{ sort }}"{{ filters.sort == sort ? ' selected' }}>{{ ('Library.sort.' ~ sort)|trans }}</option>{% endfor %}
+                </select>
+                <noscript><button class="btn btn-primary">{{ 'Library.filter'|trans }}</button></noscript>
+            </div>
+        </div>
+        <div class="chips">
+            <label><input type="radio" name="category" value="0"{{ not filters.category ? ' checked' }}><span>{{ 'Library.all'|trans }}</span></label>
+            {% for category in categories %}
+                <label><input type="radio" name="category" value="{{ category.id }}"{{ filters.category == category.id ? ' checked' }}><span>{{ category.name }}</span></label>
+            {% endfor %}
+            <label><input type="checkbox" name="quick" value="1"{{ filters.quick ? ' checked' }}><span>{{ 'Library.quick'|trans }}</span></label>
+            {% if is_granted('ROLE_USER') %}
+                <label><input type="checkbox" name="fav" value="1"{{ filters.fav ? ' checked' }}><span>♥ {{ 'Library.favorites'|trans }}</span></label>
+            {% endif %}
+        </div>
+    </form>
+
+    <div id="results" aria-live="polite">
+        {% if searchResult.records %}
+            <div class="recipie-grid">
+                {% for recipie in searchResult.records %}{{ include('recipie/_card.html.twig') }}{% endfor %}
+            </div>
+        {% else %}
+            <p class="meta">{{ 'Library.empty'|trans }}</p>
+        {% endif %}
+        {{ include('recipie/_pages.html.twig', {route: 'recipies', params: app.request.query.all}) }}
+    </div>
+{% endblock %}

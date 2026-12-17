@@ -1,0 +1,13 @@
+<article class="recipie recipie-card">
+    <div class="pic">
+        {% if recipie.images|length %}<img src="{{ asset('upload/images/' ~ recipie.images.first.filename) }}" alt="" loading="lazy">
+        {% else %}<span aria-hidden="true">{{ recipie.name|first|upper }}</span>{% endif %}
+    </div>
+    <div class="txt">
+        <h2><a href="{{ path('recipieDetail', {id: recipie.id, name: recipie.cleanName}) }}">{{ recipie.name }}</a></h2>
+        <p class="meta mb-0">
+            {{- recipie.category ? recipie.category.name }}{% if recipie.duration is not null %} · {{ recipie.duration }} {{ 'Minutes.short'|trans }}{% endif -%}
+        </p>
+    </div>
+    {{ include('recipie/_favorite.html.twig', {class: 'fav'}) }}
+</article>
