@@ -24,19 +24,27 @@ jobs:
         run: |
           composer install --no-dev --optimize-autoloader --no-interaction
           php bin/console asset-map:compile
-      - name: Upload by FTP
+      - name: Upload by SFTP
         env:
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
           FTP_DIR: ${{ secrets.FTP_DIR }}
         # Nothing is deleted on the server but the cache, so .env.local and public/upload/ stay.
-        # shortcut: every file is sent again and removed files remain; use rsync if the plan gets SSH.
+        # shortcut: every file is sent again and removed files remain; use rsync if the account gets a shell.
         run: |
           : "${FTP_HOST:?secret missing}" "${FTP_USER:?secret missing}" "${FTP_DIR:?secret missing}"
+          # the server's public keys: the password is only sent to the machine that owns them
+          mkdir -p ~/.ssh
+          cat >> ~/.ssh/known_hosts <<'KEYS'
+          ftp.cluster114.hosting.ovh.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFu/Ks833Rj3xrFvSsd3XQdkPx62d7DLLSaibW1zsk+O
+          ftp.cluster114.hosting.ovh.net ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDkEH3Z9dK9FTCvylj60Ud2KOK9RhOEOYKieVq7oJIF2nLZV1ZuQ/3zUo2yTCrwxTfZF5bIGRe0XDAAkmfgKDnspdby5XYK22zBfITLj0IDWJofUU1b/8J9/e65mg3kGkecnyw6hV2d2pRaTgQgDFwql6bX6NjWLteVJeQCqnTEkzyXYqfWBL388LUyrqcA1RyLEe4mFLZ5tJ/M9rJv9xQ+C8OX4CfLDKlclDbDnPmf4vqqf7fLED0RQIFgo4fkvXKi1t+ZHZeliF1Y1/l0GSymUAMBYIJXQ+mgtNRLu+9iAxCXZOGV1px7x1i7A6KvBWiKB4WY9Tyffhu5CeZWYaxQEKOfUqZhrEMQsKiq0OLuPvqEuxNiMgbt6WtfLg6eAyO6oRFukK5hH3sjwxLP3gH9AyMO+PaLlJRtzFIGdXoYm+7o2LfC06mGVwHeNkMTPT2mr3kwTUjqCjt7atw5AJ64n+kB4j6FP5m3sOXfCSphsr0j3xII2ti+hHFmhUMpu31jpNsMU4lSDSXpvRjWnqIuNEey7k+ezp1aHb8RFMq8QUzgb8FkbhLgyRaYJFBdMbGIDw0gLu/fvnLdCAnL+5AsLCoPSmOjoLkWl+kFz5eXMeEMuGOKQXg7yZDJAQsrPIYWUrykgWmG6o4tsmcKSwJTahtR1JEMr0jJrmg2RadKVQ==
+          ssh.cluster114.hosting.ovh.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFu/Ks833Rj3xrFvSsd3XQdkPx62d7DLLSaibW1zsk+O
+          ssh.cluster114.hosting.ovh.net ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDkEH3Z9dK9FTCvylj60Ud2KOK9RhOEOYKieVq7oJIF2nLZV1ZuQ/3zUo2yTCrwxTfZF5bIGRe0XDAAkmfgKDnspdby5XYK22zBfITLj0IDWJofUU1b/8J9/e65mg3kGkecnyw6hV2d2pRaTgQgDFwql6bX6NjWLteVJeQCqnTEkzyXYqfWBL388LUyrqcA1RyLEe4mFLZ5tJ/M9rJv9xQ+C8OX4CfLDKlclDbDnPmf4vqqf7fLED0RQIFgo4fkvXKi1t+ZHZeliF1Y1/l0GSymUAMBYIJXQ+mgtNRLu+9iAxCXZOGV1px7x1i7A6KvBWiKB4WY9Tyffhu5CeZWYaxQEKOfUqZhrEMQsKiq0OLuPvqEuxNiMgbt6WtfLg6eAyO6oRFukK5hH3sjwxLP3gH9AyMO+PaLlJRtzFIGdXoYm+7o2LfC06mGVwHeNkMTPT2mr3kwTUjqCjt7atw5AJ64n+kB4j6FP5m3sOXfCSphsr0j3xII2ti+hHFmhUMpu31jpNsMU4lSDSXpvRjWnqIuNEey7k+ezp1aHb8RFMq8QUzgb8FkbhLgyRaYJFBdMbGIDw0gLu/fvnLdCAnL+5AsLCoPSmOjoLkWl+kFz5eXMeEMuGOKQXg7yZDJAQsrPIYWUrykgWmG6o4tsmcKSwJTahtR1JEMr0jJrmg2RadKVQ==
+          KEYS
           sudo apt-get update -qq && sudo apt-get install -qq lftp
-          lftp --env-password -u "$FTP_USER" "$FTP_HOST" -e "
-            set cmd:fail-exit true; set ftp:ssl-force true; set ftp:ssl-protect-data true;
+          lftp --env-password -u "$FTP_USER" "sftp://$FTP_HOST" -e "
+            set cmd:fail-exit true;
             mirror --reverse --parallel=4 --exclude ^\.git/ --exclude ^\.github/ --exclude ^var/ --exclude ^tests/ ./ $FTP_DIR;
             rm -r -f $FTP_DIR/var/cache;
             bye"
